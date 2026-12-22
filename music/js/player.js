@@ -278,8 +278,9 @@ function toggle() {
     return;
   }
   if (ready) {
-    const s = player.getPlayerState();
-    if (s === 1) player.pauseVideo();
+    // state(), not player.getPlayerState(): on github.io the raw state channel can stay at
+    // -1 while audio plays, and reading it here turned every pause click into another play.
+    if (state() === YT_STATE.PLAYING) player.pauseVideo();
     else player.playVideo();
     return;
   }
