@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LETTERBLADE · MUSIC</title>
+  <meta name="description" content="A serverless YouTube music player. Search, play, seek. Nothing runs but this page." />
+  <link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+  <div class="backdrop" aria-hidden="true"></div>
+  <noscript>
+    <p style="max-width:34em;margin:12vh auto;padding:0 20px;color:#efe6c7;font:16px/1.5 Segoe UI,Tahoma,sans-serif">
+      Bu çalar çalışmak için JavaScript ister — arama ve ses, sayfanın kendi içinde yürüyor.
+      / This player needs JavaScript: search and audio both run inside the page.
+    </p>
+  </noscript>
+
+  <main class="shell">
+    <header class="topbar">
+      <div class="wordmark">
+        <span class="blade" aria-hidden="true">⚔</span>
+        <span class="wm-main">MUSIC</span>
+        <span class="wm-sub">LETTERBLADE</span>
+      </div>
+      <a class="back" href="../" title="Oyun / Game" aria-label="Oyun / Game">← OYUN</a>
+      <div class="top-actions">
+        <button class="icon-btn" id="btn-favs" title="Favoriler" aria-label="Favoriler">♥</button>
+        <button class="icon-btn" id="btn-recent" title="Son çalanlar" aria-label="Son çalanlar">↻</button>
+        <button class="lang" id="btn-lang" title="Dil / Language" aria-label="Dil / Language">TR</button>
+      </div>
+    </header>
+
+    <section class="search-row">
+      <input id="search" class="search" type="search" autocomplete="off" spellcheck="false"
+             placeholder="Şarkı veya sanatçı ara…" aria-label="Ara" />
+      <button class="go" id="btn-search" aria-label="Ara">⌕</button>
+    </section>
+
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+
+    <nav class="tabs" id="tabs" hidden>
+      <button class="tab" data-view="search" id="tab-search" hidden>Arama</button>
+      <button class="tab" data-view="favorites" id="tab-favorites" hidden>Favoriler</button>
+      <button class="tab" data-view="recent" id="tab-recent" hidden>Son Çalanlar</button>
+    </nav>
+
+    <section class="list" id="list" aria-label="Sonuçlar"></section>
+
+    <footer class="player" id="player-bar">
+      <div class="now">
+        <div class="art-box">
+          <img id="art" class="art" alt="" />
+          <span class="art-fallback" id="art-fallback" aria-hidden="true">♪</span>
+        </div>
+        <div class="meta">
+          <div class="title" id="now-title">—</div>
+          <div class="artist" id="now-artist"></div>
+        </div>
+        <button class="fav" id="btn-fav" title="Favorile" aria-label="Favorile">♡</button>
+      </div>
+
+      <div class="seek">
+        <span class="t" id="t-cur">0:00</span>
+        <input id="progress" type="range" min="0" max="1000" value="0" aria-label="İlerleme" />
+        <span class="t" id="t-dur">0:00</span>
+      </div>
+
+      <div class="transport">
+        <button class="tbtn" id="btn-prev" aria-label="Önceki">⏮</button>
+        <button class="tbtn play" id="btn-play" aria-label="Çal / Duraklat">▶</button>
+        <button class="tbtn" id="btn-next" aria-label="Sonraki">⏭</button>
+        <div class="vol">
+          <button class="tbtn small" id="btn-mute" aria-label="Sesi kapat">♪</button>
+          <input id="volume" type="range" min="0" max="100" value="80" aria-label="Ses" />
+        </div>
+      </div>
+
+      <div class="notice" id="notice" hidden></div>
+    </footer>
+  </main>
+
+  <!-- The YouTube iframe lives here, visually hidden but real; a display:none iframe is not
+       guaranteed to keep playing in every browser. -->
+  <div class="player-host" id="player-host" aria-hidden="true"></div>
+
+    <!-- Plain scripts, in dependency order. ES modules are blocked on file:// pages (the
+       browser refuses cross-origin module loads), and double-clicking this file must work. -->
+  <script src="js/originals.js"></script>
+  <script src="js/search.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

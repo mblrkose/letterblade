@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LETTERBLADE · MUSIC relay</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #0a0512; overflow: hidden; }
+    #yt-host { width: 100vw; height: 100vh; }
+    #yt-host iframe { width: 100%; height: 100%; border: 0; }
+  </style>
+</head>
+<body>
+  <!-- Hosted YouTube player for pages opened straight from disk.
+
+       A file:// page has no HTTP origin, and YouTube's embed refuses it with error-153.
+       The standalone player (muzik-web/index.html) therefore puts THIS page in an iframe,
+       sends it commands over postMessage and reads play state back, when it is opened from
+       disk. Served over http(s) the player does not use this page at all. -->
+  <div id="yt-host"></div>
+  <script>
+    (function () {
+      'use strict';
+      var YT_READY = false;
+      var player = null;
+      var lastState = -1;
+      var lastError = '';
+
+      function send(msg) {
+        if (window.parent === window) return;
+        try { window.parent.postMessage(JSON.stringify(msg), '*'); } catch (e) {}
+      }
+
+      function start() {
+        if (YT_READY && player) return;
+        if (!window.YT || !window.YT.Player) {
+          // The IFrame API script loads async; poll for it so the relay does not depend on
+          // the global callback name being free for us.
+          setTimeout(start, 120);
+          return;
+        }
+        YT_READY = true;
+        player = new window.YT.Player('yt-host', {
+          width: '100%',
+          height: '100%',
+          playerVars: {
+            autoplay: 0,
+            controls: 0,
+            disablekb: 1,
+            modestbranding: 1,
+            rel: 0,
+            playsinline: 1,
+            iv_load_policy: 3,
+            fs: 0,
+            enablejsapi: 1,
+            origin: location.origin,
+          },
+          events: {
+            onReady: function () {
+              send({ type: 'lb-relay', event: 'ready' });
+              setInterval(tick, 250);
+            },
+            onStateChange: function (e) {
+              lastState = e.data;
+              send({ type: 'lb-relay', event: 'state', state: e.data });
+            },
+            onError: function (e) {
+              var code = e.data;
+              var reason = code === 150 || code === 101 ? 'embed-blocked'
+                : code === 100 ? 'removed'
+                : code === 5 ? 'html5-error'
+                : 'error-' + code;
+              lastError = reason;
+              send({ type: 'lb-relay', event: 'error', code: code, reason: reason });
+            },
+          },
+        });
+      }
+
+      function tick() {
+        if (!player || typeof player.getCurrentTime !== 'function') return;
+        send({
+          type: 'lb-relay',
+          event: 'info',
+          pos: player.getCurrentTime() || 0,
+          dur: player.getDuration() || 0,
+          state: typeof player.getPlayerState === 'function' ? player.getPlayerState() : lastState,
+        });
+      }
+
+      window.addEventListener('message', function (ev) {
+        var d = ev.data;
+        if (typeof d === 'string') {
+          try { d = JSON.parse(d); } catch (e) { return; }
+        }
+        if (!d || d.type !== 'lb-relay' || !d.cmd) return;
+        if (!player) return;
+        try {
+          switch (d.cmd) {
+            case 'load':
+              if (d.id) player.loadVideoById(String(d.id));
+              break;
+            case 'play':
+              player.playVideo();
+              break;
+            case 'pause':
+              player.pauseVideo();
+              break;
+            case 'toggle':
+              if (player.getPlayerState() === 1) player.pauseVideo();
+              else player.playVideo();
+              break;
+            case 'seek':
+              if (typeof d.s === 'number') player.seekTo(d.s, true);
+              break;
+            case 'volume':
+              if (typeof d.v === 'number') player.setVolume(d.v);
+              break;
+            case 'mute':
+              if (d.on) player.mute(); else player.unMute();
+              break;
+          }
+        } catch (e) {}
+      });
+
+      var tag = document.createElement('script');
+      tag.src = 'https://www.youtube.com/iframe_api';
+      document.head.appendChild(tag);
+      setTimeout(start, 200);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LETTERBLADE — type to survive</title>
+<meta name="description" content="Words fall from the sky. Slash them apart, letter by letter, before they land.">
+<meta property="og:title" content="LETTERBLADE">
+<meta property="og:description" content="Words fall from the sky. Slash them apart, letter by letter, before they land.">
+<meta property="og:image" content="covers/landscape.png">
+<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png">
+<style>
+  :root {
+    --bg: #08040c;
+    --ink: #efe9d5;
+    --dim: #8c8188;
+    --crimson: #e04a5a;
+    --ember: #ff9e4d;
+    --surface: #0e0714;
+    --line: #3a2a44;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body {
+    margin: 0;
+    min-height: 100%;
+    background: radial-gradient(circle at 50% -10%, #1a0d22 0%, var(--bg) 55%);
+    color: var(--ink);
+    font-family: ui-sans-serif, system-ui, "Segoe UI", Tahoma, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .frame {
+    width: min(1280px, 100%);
+    padding: 18px 18px 0;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+    padding: 4px 0 14px;
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(20px, 3vw, 30px);
+    letter-spacing: .22em;
+    font-weight: 800;
+    text-shadow: 0 2px 0 rgba(224, 74, 90, .55);
+  }
+  header .tag { color: var(--dim); font-size: 14px; flex: 1 1 240px; }
+  header a.dl {
+    color: var(--bg);
+    background: var(--ember);
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 14px;
+    padding: 9px 16px;
+    border-radius: 3px;
+    white-space: nowrap;
+  }
+  header a.dl:hover { background: #ffb46f; }
+  header a.music {
+    color: var(--ink);
+    background: transparent;
+    border: 1px solid var(--line);
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 14px;
+    padding: 9px 16px;
+    border-radius: 3px;
+    white-space: nowrap;
+  }
+  header a.music:hover { background: #1b1024; border-color: var(--crimson); color: #fff8e2; }
+
+  #game {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #05020a;
+    border: 1px solid var(--line);
+    box-shadow: 0 0 0 1px rgba(224,74,90,.15), 0 30px 80px rgba(0,0,0,.75);
+    overflow: hidden;
+  }
+  /* Godot writes an inline style onto the canvas (position:absolute plus a
+     pixel width/height it measured at boot). Inline beats a plain rule, so the
+     canvas escaped the 16:9 frame and only its bottom-left corner showed.
+     !important is the only thing that wins; the engine still letterboxes the
+     render itself, it just no longer decides the element's box. */
+  #game canvas {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    display: block;
+    outline: none;
+    touch-action: none;
+  }
+
+  #boot {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column; gap: 14px;
+    color: var(--dim); font-size: 13px; letter-spacing: .14em;
+    background: #05020a;
+    transition: opacity .35s ease;
+  }
+  #boot.gone { opacity: 0; pointer-events: none; }
+  #boot .bar { width: 220px; height: 2px; background: #241830; overflow: hidden; }
+  #boot .bar i {
+    display: block; height: 100%; width: 30%;
+    background: var(--crimson);
+    animation: slide 1.15s ease-in-out infinite;
+  }
+  #boot-notice { color: #c98f97; font-size: 12px; letter-spacing: normal; max-width: 70%; text-align: center; }
+  @keyframes slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(340%); } }
+  @media (prefers-reduced-motion: reduce) { #boot .bar i { animation: none; width: 100%; } }
+
+  .notes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 22px;
+    padding: 20px 2px 30px;
+    font-size: 13px;
+    line-height: 1.65;
+    color: var(--dim);
+  }
+  .notes h2 {
+    margin: 0 0 6px;
+    font-size: 11px;
+    letter-spacing: .18em;
+    color: var(--ember);
+    text-transform: uppercase;
+  }
+  .notes kbd {
+    background: #1b1024; border: 1px solid var(--line); border-radius: 3px;
+    padding: 1px 6px; color: var(--ink); font-family: inherit; font-size: 12px;
+  }
+  .notes code { color: #cbbfae; }
+</style>
+</head>
+<body>
+<div class="frame">
+  <header>
+    <h1>LETTERBLADE</h1>
+    <span class="tag">Words fall from the sky. Cut them down before they land.</span>
+    <a class="music" href="music/" title="LETTERBLADE Music">♫ Music</a>
+    <a class="dl" href="https://github.com/mblrkose/letterblade/releases/latest/download/LETTERBLADE.exe">Download for Windows</a>
+  </header>
+
+  <div id="game">
+    <canvas id="canvas">Your browser does not support the canvas tag.</canvas>
+    <div id="boot">
+      <div class="boot-label">SUMMONING THE DUNGEON</div>
+      <div class="bar"><i></i></div>
+      <div id="boot-notice" hidden></div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <div>
+      <h2>Controls</h2>
+      <kbd>A</kbd>–<kbd>Z</kbd> type to cut &middot; hold <kbd>Right-click</kbd> to walk &middot;
+      <kbd>Space</kbd> dash &middot; <kbd>1</kbd> heal &middot; <kbd>Tab</kbd> pause
+    </div>
+    <div>
+      <h2>Music in the pause menu</h2>
+      The music panel searches YouTube and plays right here — search, play, favorite.
+      It runs entirely in your browser, nothing to install and nothing running on your
+      machine. There is also a <a href="music/" style="color:var(--ember)">full player page</a>.
+    </div>
+    <div>
+      <h2>Desktop build</h2>
+      The same game, native. One executable, no install, no account. The room ambience
+      plays; the YouTube player lives on the web version.
+    </div>
+  </div>
+</div>
+
+<script src="js/originals.js"></script>
+<script src="js/search.js"></script>
+<script src="js/player.js"></script>
+<script src="js/store.js"></script>
+<script src="lb-music.js"></script>
+<script src="index.js"></script>
+<script src="boot.js"></script>
+</body>
+</html>
