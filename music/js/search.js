@@ -19,19 +19,20 @@
 
 // Ordered by how reliably each answered during the build, and re-ordered at runtime: the
 // instance that just worked is tried first next time.
+// 2026-12-22: the original five all died (f5.si: 400, nerdvpn: 401 credentials_required,
+// protokolla.fi: CAPTCHA HTML, yewtu.be: HTML, inv.nadeko.net: 403 endpoint disabled).
+// Replaced with the two instances that answered with real JSON and Access-Control-Allow-Origin: *
+// (probed from a browser with Origin: https://mblrkose.github.io). Both were ~2-9 s per query.
 const INSTANCES = [
-  'https://invidious.f5.si',
-  'https://invidious.nerdvpn.de',
-  'https://invidious.protokolla.fi',
-  'https://yewtu.be',
-  'https://inv.nadeko.net',
+  'https://yt.chocolatemoo53.com',
+  'https://invidious.materialio.us',
 ];
 
 const DIR_URL = 'https://api.invidious.io/instances.json?sort_by=health';
 const STORE_KEY = 'lb-music-instance';
-const TIMEOUT_MS = 7000;
+const TIMEOUT_MS = 12000;
 const DISCOVERY_TIMEOUT_MS = 5000;
-const DISCOVERY_ATTEMPT_MS = 4500;
+const DISCOVERY_ATTEMPT_MS = 9000;
 const MAX_DISCOVERED = 6;
 
 let preferred = loadPreferred(); // instance that answered last time, tried first
