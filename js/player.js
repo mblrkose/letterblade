@@ -349,9 +349,27 @@ function position() {
   return ready ? player.getCurrentTime() || 0 : 0;
 }
 
+// On github.io the YouTube embed's postMessage state channel is unreliable: after a track is
+// loaded it keeps reporting playerState -1 while currentTime advances and the audio plays.
+// The audio clock is the ground truth: a moving position means playing, a still one paused.
+// A fresh YouTube player that has not started yet also reports -1, so this only overrides
+// when the clock actually moves between calls. The first call just takes a baseline.
+const probe = { at: 0, pos: 0 };
+
 function state() {
   if (relay) return relay.state;
-  return ready ? player.getPlayerState() : -1;
+  const s = ready ? player.getPlayerState() : -1;
+  if (!ready) return s;
+  const pos = player.getCurrentTime() || 0;
+  const now = performance.now();
+  if (probe.at && now - probe.at > 250 && now - probe.at < 4000) {
+    const moved = pos - probe.pos;
+    // >0.15 s of audio in >0.25 s of wall time, and not a seek (a seek jumps far more).
+    if (moved > 0.15 && moved < 3) return YT_STATE.PLAYING;
+    if (Math.abs(moved) < 0.02 && s === -1) return YT_STATE.PAUSED;
+  }
+  if (!probe.at || now - probe.at > 250) { probe.at = now; probe.pos = pos; }
+  return s;
 }
 
 // YouTube's state numbers, named so the UI does not sprinkle magic numbers around.
