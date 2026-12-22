@@ -358,17 +358,20 @@ const probe = { at: 0, pos: 0 };
 
 function state() {
   if (relay) return relay.state;
-  const s = ready ? player.getPlayerState() : -1;
-  if (!ready) return s;
+  if (!ready) return -1;
+  const s = player.getPlayerState();
   const pos = player.getCurrentTime() || 0;
   const now = performance.now();
-  if (probe.at && now - probe.at > 250 && now - probe.at < 4000) {
-    const moved = pos - probe.pos;
-    // >0.15 s of audio in >0.25 s of wall time, and not a seek (a seek jumps far more).
-    if (moved > 0.15 && moved < 3) return YT_STATE.PLAYING;
-    if (Math.abs(moved) < 0.02 && s === -1) return YT_STATE.PAUSED;
-  }
-  if (!probe.at || now - probe.at > 250) { probe.at = now; probe.pos = pos; }
+  const dt = probe.at ? now - probe.at : 0;
+  const moved = pos - probe.pos;
+  // Always refresh the baseline, including on the calls that return early below — a stale
+  // baseline would push the next comparison out of the dt window and fall back to -1.
+  probe.at = now;
+  probe.pos = pos;
+  if (s !== -1) return s;
+  // A seek jumps far more than real time; only trust a move consistent with the clock.
+  if (dt > 200 && dt < 5000 && moved > 0.1 && moved < dt / 1000 + 1.5) return YT_STATE.PLAYING;
+  if (dt > 200 && dt < 5000 && Math.abs(moved) < 0.02) return YT_STATE.PAUSED;
   return s;
 }
 
