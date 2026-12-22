@@ -353,27 +353,40 @@ function position() {
 // On github.io the YouTube embed's postMessage state channel is unreliable: after a track is
 // loaded it keeps reporting playerState -1 while currentTime advances and the audio plays.
 // The audio clock is the ground truth: a moving position means playing, a still one paused.
-// A fresh YouTube player that has not started yet also reports -1, so this only overrides
-// when the clock actually moves between calls. The first call just takes a baseline.
-const probe = { at: 0, pos: 0 };
+// The probe samples the clock at most every 250 ms and HOLDS its last verdict in between —
+// the pause-menu panel polls every 150 ms, and re-baselining on each call would leave the
+// verdict permanently at -1. A seek jumps far more than real time and is ignored.
+const probe = { at: 0, pos: 0, last: -1, decided: false };
 
 function state() {
   if (relay) return relay.state;
   if (!ready) return -1;
   const s = player.getPlayerState();
+  if (s !== -1) {
+    probe.at = 0;
+    probe.decided = false;
+    return s;
+  }
   const pos = player.getCurrentTime() || 0;
   const now = performance.now();
-  const dt = probe.at ? now - probe.at : 0;
+  if (!probe.at) {
+    probe.at = now;
+    probe.pos = pos;
+    return probe.decided ? probe.last : s;
+  }
+  const dt = now - probe.at;
+  if (dt < 250) return probe.decided ? probe.last : s;
   const moved = pos - probe.pos;
-  // Always refresh the baseline, including on the calls that return early below — a stale
-  // baseline would push the next comparison out of the dt window and fall back to -1.
   probe.at = now;
   probe.pos = pos;
-  if (s !== -1) return s;
-  // A seek jumps far more than real time; only trust a move consistent with the clock.
-  if (dt > 200 && dt < 5000 && moved > 0.1 && moved < dt / 1000 + 1.5) return YT_STATE.PLAYING;
-  if (dt > 200 && dt < 5000 && Math.abs(moved) < 0.02) return YT_STATE.PAUSED;
-  return s;
+  if (moved > 0.05 && moved < dt / 1000 + 1.5) {
+    probe.last = YT_STATE.PLAYING;
+    probe.decided = true;
+  } else if (Math.abs(moved) < 0.05) {
+    probe.last = YT_STATE.PAUSED;
+    probe.decided = true;
+  }
+  return probe.decided ? probe.last : s;
 }
 
 // YouTube's state numbers, named so the UI does not sprinkle magic numbers around.
